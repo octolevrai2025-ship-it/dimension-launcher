@@ -1,0 +1,108 @@
+name: Sync news.json to Discord
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'news.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  post-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Post new entries to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+
+          const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+          if (!webhookUrl) {
+            console.error('Missing DISCORD_WEBHOOK_URL secret');
+            process.exit(1);
+          }
+
+          const raw = JSON.parse(fs.readFileSync('news.json', 'utf8'));
+          const items = Array.isArray(raw) ? raw : (raw.items ?? raw.news ?? []);
+
+          const statePath = '.github/discord-news-state.json';
+          let sentIds = [];
+          let firstRun = false;
+          if (fs.existsSync(statePath)) {
+            sentIds = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+          } else {
+            firstRun = true;
+          }
+          const sentSet = new Set(sentIds);
+
+          const getId = (item, idx) =>
+            String(item.id ?? `${item.title ?? 'news'}-${item.createdAt ?? item.date ?? idx}`);
+
+          if (firstRun) {
+            items.forEach((item, idx) => sentSet.add(getId(item, idx)));
+            fs.writeFileSync(statePath, JSON.stringify([...sentSet], null, 2) + '\n');
+            console.log(`Initialized state with ${sentSet.size} existing news items.`);
+            process.exit(0);
+          }
+
+          const ordered = [...items].reverse();
+          let posted = 0;
+
+          for (let i = 0; i < ordered.length; i++) {
+            const item = ordered[i];
+            const id = getId(item, i);
+            if (sentSet.has(id)) continue;
+
+            const title = String(item.title ?? 'Nouvelle annonce').slice(0, 256);
+            const description = String(item.content ?? item.description ?? '').slice(0, 3900);
+            const embed = {
+              title,
+              description,
+              color: 0x5865f2,
+              timestamp: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+              footer: {
+                text: item.author?.username ? `Par ${item.author.username}` : 'Dimension Launcher'
+              }
+            };
+            if (item.image && /^https?:\/\//i.test(item.image)) {
+              embed.image = { url: item.image };
+            }
+
+            const res = await fetch(webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: 'Dimension News', embeds: [embed] })
+            });
+
+            if (!res.ok) {
+              console.error(`Failed (${res.status}): ${await res.text()}`);
+              continue;
+            }
+            sentSet.add(id);
+            posted++;
+          }
+
+          if (posted > 0) {
+            fs.writeFileSync(statePath, JSON.stringify([...sentSet], null, 2) + '\n');
+          }
+          console.log(`Posted ${posted} new item(s).`);
+          EOF
+
+      - name: Commit updated state
+        run: |
+          if git diff --quiet -- .github/discord-news-state.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/discord-news-state.json
+          git commit -m "chore: update discord news state [skip ci]"
+          git push
