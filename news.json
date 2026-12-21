@@ -14,4 +14,19 @@
     ],
     "content": "Le serveur **Craft Dimension** est disponible en **1.21.1** avec **NeoForge**, Les mods du serveur sont gérés automatiquement, et tu peux ajouter tes propres **shaders** dans ton dossier `shaderpacks/`, Bon jeu à tous !"
   }
+  {
+    "id": "2",
+    "title": "Le launcher est en test public !",
+    "createdAt": "2026-12-21",
+    "author": {
+      "username": "Octo_Yt"
+    },
+    "tags": [
+      {
+        "name": "Mise A Jour",
+        "color": "#64b5f6"
+      }
+    ],
+    "content": "Le Launcher est en test pour cette fin d'année des retours dessus sont attendu, Bon jeu à tous !"
+  }
 ]
