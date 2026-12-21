@@ -1,0 +1,34 @@
+[
+  {
+    "id": "aether_cape",
+    "name": "Cape de l'Aether (Exclusif)",
+    "price": 8,
+    "currency": "Jetons de Dimension",
+    "image": "https://raw.githubusercontent.com/octolevrai2025-ship-it/dimension-launcher/main/shop/aether_cape.png",
+    "command": "give {player} aether:invisibility_cloak 1"
+  },
+  {
+    "id": "deep_aether_relic",
+    "name": "Relique du Deep Aether",
+    "price": 12,
+    "currency": "Jetons de Dimension",
+    "image": "https://raw.githubusercontent.com/octolevrai2025-ship-it/dimension-launcher/main/shop/deep_aether_relic.png",
+    "command": "give {player} deep_aether:skyjade_ring 1"
+  },
+  {
+    "id": "deeper_darker_heart",
+    "name": "Cœur du Warden",
+    "price": 15,
+    "currency": "Jetons de Dimension",
+    "image": "https://raw.githubusercontent.com/octolevrai2025-ship-it/dimension-launcher/main/shop/warden_heart.png",
+    "command": "give {player} deeperdarker:heart_of_the_deep 1"
+  },
+  {
+    "id": "ad_astra_jet_suit",
+    "name": "Combinaison Spatiale Jet",
+    "price": 20,
+    "currency": "Jetons de Dimension",
+    "image": "https://raw.githubusercontent.com/octolevrai2025-ship-it/dimension-launcher/main/shop/jet_suit.png",
+    "command": "give {player} ad_astra:jet_suit 1"
+  }
+]
