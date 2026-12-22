@@ -22,7 +22,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
         run: |
           node - <<'EOF'
-          const fs = require('node:fs');
+          import fs from 'node:fs';
 
           const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
           if (!webhookUrl) {
