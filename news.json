@@ -17,13 +17,13 @@
   {
     "id": "2",
     "title": "1er Patch",
-    "createdAt": "2026-11-19",
+    "createdAt": "2026-12-22",
     "author": {
       "username": "Octo_Yt"
     },
     "tags": [
       {
-        "name": "info",
+        "name": "Patch",
         "color": "#64b5f6"
       }
     ],
