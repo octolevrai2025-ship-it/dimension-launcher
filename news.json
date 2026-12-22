@@ -14,4 +14,19 @@
     ],
     "content": "Le serveur **Craft Dimension** est disponible en **1.21.1** avec **NeoForge**, Les mods du serveur sont gérés automatiquement, et tu peux ajouter tes propres **shaders** dans ton dossier `shaderpacks/`, Bon jeu à tous !"
   }
+  {
+    "id": "2",
+    "title": "1er Patch",
+    "createdAt": "2026-11-19",
+    "author": {
+      "username": "Octo_Yt"
+    },
+    "tags": [
+      {
+        "name": "info",
+        "color": "#64b5f6"
+      }
+    ],
+    "content": "Le serveur étant en playtest depuis hier j'ai déjà eu le temps de faire des correctif cotée client et serveur"
+  }
 ]
