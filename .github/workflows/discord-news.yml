@@ -2,9 +2,10 @@ name: Sync news.json to Discord
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
-      - 'news.json'
+      - news.json
   workflow_dispatch:
 
 permissions:
@@ -16,93 +17,97 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Post new entries to Discord
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
-          node - <<'EOF'
+          node --input-type=module - <<'EOF'
           import fs from 'node:fs';
+          import path from 'node:path';
+          import { execSync } from 'node:child_process';
 
           const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
           if (!webhookUrl) {
-            console.error('Missing DISCORD_WEBHOOK_URL secret');
-            process.exit(1);
+            throw new Error('Missing DISCORD_WEBHOOK_URL secret.');
           }
 
-          const raw = JSON.parse(fs.readFileSync('news.json', 'utf8'));
-          const items = Array.isArray(raw) ? raw : (raw.items ?? raw.news ?? []);
+          const newsPath = path.resolve('news.json');
+          const statePath = path.resolve('.github/discord-news-state.json');
 
-          const statePath = '.github/discord-news-state.json';
-          let sentIds = [];
-          let firstRun = false;
+          const rawNews = fs.readFileSync(newsPath, 'utf8');
+          const news = JSON.parse(rawNews);
+          if (!Array.isArray(news)) {
+            throw new Error('news.json must contain a JSON array.');
+          }
+
+          let state = { sentIds: [] };
           if (fs.existsSync(statePath)) {
-            sentIds = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-          } else {
-            firstRun = true;
+            state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
           }
-          const sentSet = new Set(sentIds);
+          const sentIds = new Set(Array.isArray(state.sentIds) ? state.sentIds.map(String) : []);
 
-          const getId = (item, idx) =>
-            String(item.id ?? `${item.title ?? 'news'}-${item.createdAt ?? item.date ?? idx}`);
+          // Au premier passage si l'état n'existe pas, on évite de spammer l'historique
+          // sauf si tu forces avec FORCE_RESEND=true dans workflow_dispatch.
+          const isFirstRun = !fs.existsSync(statePath);
+          const forceResend = process.env.FORCE_RESEND === 'true';
 
-          if (firstRun) {
-            items.forEach((item, idx) => sentSet.add(getId(item, idx)));
-            fs.writeFileSync(statePath, JSON.stringify([...sentSet], null, 2) + '\n');
-            console.log(`Initialized state with ${sentSet.size} existing news items.`);
-            process.exit(0);
-          }
+          const toSend = isFirstRun && !forceResend
+            ? news.slice(-1)
+            : news.filter((item) => item && item.id != null && !sentIds.has(String(item.id)));
 
-          const ordered = [...items].reverse();
-          let posted = 0;
-
-          for (let i = 0; i < ordered.length; i++) {
-            const item = ordered[i];
-            const id = getId(item, i);
-            if (sentSet.has(id)) continue;
-
-            const title = String(item.title ?? 'Nouvelle annonce').slice(0, 256);
-            const description = String(item.content ?? item.description ?? '').slice(0, 3900);
-            const embed = {
-              title,
-              description,
-              color: 0x5865f2,
-              timestamp: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
-              footer: {
-                text: item.author?.username ? `Par ${item.author.username}` : 'Dimension Launcher'
-              }
+          for (const item of toSend) {
+            const colorHex = item.tags?.[0]?.color?.replace('#', '') || '64b5f6';
+            const color = Number.parseInt(colorHex, 16);
+            const payload = {
+              embeds: [
+                {
+                  title: String(item.title ?? 'News'),
+                  description: String(item.content ?? ''),
+                  color: Number.isFinite(color) ? color : 0x64b5f6,
+                  author: {
+                    name: String(item.author?.username ?? 'Admin Team')
+                  },
+                  fields: item.tags?.length
+                    ? [{ name: 'Tag', value: item.tags.map((t) => t.name || t.title).filter(Boolean).join(', '), inline: true }]
+                    : [],
+                  timestamp: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString()
+                }
+              ]
             };
-            if (item.image && /^https?:\/\//i.test(item.image)) {
-              embed.image = { url: item.image };
-            }
 
             const res = await fetch(webhookUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ username: 'Dimension News', embeds: [embed] })
+              body: JSON.stringify(payload)
             });
 
             if (!res.ok) {
-              console.error(`Failed (${res.status}): ${await res.text()}`);
-              continue;
+              const body = await res.text();
+              throw new Error(`Discord webhook failed (${res.status}): ${body}`);
             }
-            sentSet.add(id);
-            posted++;
+
+            if (item.id != null) {
+              sentIds.add(String(item.id));
+            }
           }
 
-          if (posted > 0) {
-            fs.writeFileSync(statePath, JSON.stringify([...sentSet], null, 2) + '\n');
+          fs.mkdirSync(path.dirname(statePath), { recursive: true });
+          fs.writeFileSync(statePath, JSON.stringify({ sentIds: [...sentIds] }, null, 2) + '\n', 'utf8');
+
+          const status = execSync('git status --porcelain', { encoding: 'utf8' }).trim();
+          if (status) {
+            execSync('git config user.name "github-actions[bot]"');
+            execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+            execSync('git add .github/discord-news-state.json');
+            execSync('git commit -m "chore: update discord news state [skip ci]"');
+            execSync('git push');
           }
-          console.log(`Posted ${posted} new item(s).`);
           EOF
-
-      - name: Commit updated state
-        run: |
-          if git diff --quiet -- .github/discord-news-state.json; then
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .github/discord-news-state.json
-          git commit -m "chore: update discord news state [skip ci]"
-          git push
