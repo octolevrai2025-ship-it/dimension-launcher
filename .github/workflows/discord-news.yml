@@ -7,6 +7,15 @@ on:
     paths:
       - news.json
   workflow_dispatch:
+    inputs:
+      force_resend:
+        description: "Force resend all entries from news.json"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 permissions:
   contents: write
@@ -27,7 +36,8 @@ jobs:
 
       - name: Post new entries to Discord
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_NEWS_WEBHOOK_URL }}
+          FORCE_RESEND: ${{ inputs.force_resend || 'false' }}
         run: |
           node --input-type=module - <<'EOF'
           import fs from 'node:fs';
@@ -36,7 +46,7 @@ jobs:
 
           const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
           if (!webhookUrl) {
-            throw new Error('Missing DISCORD_WEBHOOK_URL secret.');
+            throw new Error('Missing DISCORD_NEWS_WEBHOOK_URL secret.');
           }
 
           const newsPath = path.resolve('news.json');
@@ -54,14 +64,14 @@ jobs:
           }
           const sentIds = new Set(Array.isArray(state.sentIds) ? state.sentIds.map(String) : []);
 
-          // Au premier passage si l'état n'existe pas, on évite de spammer l'historique
-          // sauf si tu forces avec FORCE_RESEND=true dans workflow_dispatch.
           const isFirstRun = !fs.existsSync(statePath);
           const forceResend = process.env.FORCE_RESEND === 'true';
 
-          const toSend = isFirstRun && !forceResend
-            ? news.slice(-1)
-            : news.filter((item) => item && item.id != null && !sentIds.has(String(item.id)));
+          const toSend = forceResend
+            ? news.filter((item) => item && item.id != null)
+            : isFirstRun
+              ? news.slice(-1)
+              : news.filter((item) => item && item.id != null && !sentIds.has(String(item.id)));
 
           for (const item of toSend) {
             const colorHex = item.tags?.[0]?.color?.replace('#', '') || '64b5f6';
