@@ -673,16 +673,20 @@
       "type": "MOD"
     },
     {
-  "name": "Patchouli-1.21.1-93-NEOFORGE.jar",
-  "path": "mods/Patchouli-1.21.1-93-NEOFORGE.jar",
-  "url": "https://github.com/octolevrai2025-ship-it/dimension-launcher/releases/download/MOD/Patchouli-1.21.1-93-NEOFORGE.jar",
-  "type": "MOD"
-   },
-        {
-  "name": "dimension_tokens-1.1.0",
-  "path": "mods/dimension_tokens-1.1.0.jar",
-  "url": "https://github.com/octolevrai2025-ship-it/dimension-launcher/releases/download/MOD/dimension_tokens-1.1.0.jar",
-  "type": "MOD"
-}
+      "name": "Patchouli-1.21.1-93-NEOFORGE.jar",
+      "path": "mods/",
+      "size": 646777,
+      "sha1": "5413bb9b8fc35ebe46b06b48bf9afafbd8471140",
+      "url": "https://github.com/octolevrai2025-ship-it/dimension-launcher/releases/download/MOD/Patchouli-1.21.1-93-NEOFORGE.jar",
+      "type": "MOD"
+    },
+    {
+      "name": "dimension_tokens-1.1.0.jar",
+      "path": "mods/",
+      "size": 70921,
+      "sha1": "9b3f5a28f58a894a920796d9586bece9a11da553",
+      "url": "https://github.com/octolevrai2025-ship-it/dimension-launcher/releases/download/MOD/dimension_tokens-1.1.0.jar",
+      "type": "MOD"
+    }
   ]
 }
